@@ -186,47 +186,34 @@ int8_t yearMaxTemp(entry_t *p, int8_t *max_year_temp)
     return 0;
 }
 
-void monthStatistics(entry_t *p, uint8_t month)
+void monthStatistics(entry_t *p, uint8_t month, unsigned int year, unsigned int errors)
 {
     float avg_month_temp;
-    int8_t min_temp;
-    int8_t max_temp;
-    uint8_t month_exist;
+    int8_t min_temp, max_temp;
+    unsigned int count = 0;
 
-    month_exist = monthAverageTemp(p, month, &avg_month_temp);
-    
-        if (month_exist == 1)
-        {
-            printf("no entry (month average temp)\n");
-        }
-        else
-        {
-            printf("%d month average temp %.2f°\n", month, avg_month_temp);
-        }
-
-        month_exist = monthMinTemp(p, month, &min_temp);
-
-        if (month_exist == 1)
-        {
-            printf("no entry (month min temp)\n");
-        }
-        else
-        {
-            printf("%d month min temp %d°\n", month, min_temp);
-        }
-
-        month_exist = monthMaxTemp(p, month, &max_temp);
-
-        if (month_exist == 1)
-        {
-            printf("no entry (month max temp)\n");
-        }
-        else
-        {
-            printf("%d month max temp %d°\n",month, max_temp);
-        }
-        
+    for (entry_t *node = p; node != NULL; node = node->next)
+    {
+        if (node->month == month)
+            count++;
     }
+
+    if (year)
+        printf("%6u ", year);
+    else
+        printf("%6s ", "-");
+    printf("%5d %9u %9u", month, count, errors);
+    if (monthAverageTemp(p, month, &avg_month_temp) == 0 &&
+        monthMinTemp(p, month, &min_temp) == 0 &&
+        monthMaxTemp(p, month, &max_temp) == 0)
+    {
+        printf(" %9.2f %9d %9d\n", avg_month_temp, max_temp, min_temp);
+    }
+    else
+    {
+        printf(" %9s %9s %9s\n", "-", "-", "-");
+    }
+}
 
 void entryPrint(entry_t *p)
 {

@@ -20,7 +20,7 @@ int8_t monthMaxTemp(entry_t *p, uint8_t month, int8_t *max_temp);
 int8_t yearAverageTemp(entry_t *p, float *avg_year_temp);
 int8_t yearMinTemp(entry_t *p, int8_t *min_year_temp);
 int8_t yearMaxTemp(entry_t *p, int8_t *max_year_temp);
-void monthStatistics(entry_t *p, uint8_t month);
+void monthStatistics(entry_t *p, uint8_t month, unsigned int year, unsigned int errors);
 void entryPrint(entry_t *p);
 uint8_t entryPush(entry_t **p, entry_t entry);
 void memoryFree(entry_t **p);

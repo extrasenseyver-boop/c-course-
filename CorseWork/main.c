@@ -55,16 +55,14 @@ int main(int argc, char *argv[])
         return 1;
     }
     
-    float avg_month_temp;
     float avg_year_temp;
-    uint8_t month_exist;
-    uint8_t year_exist;
-    int8_t min_temp;
-    int8_t max_temp;
-    int8_t min_year_temp;
-    int8_t max_year_temp;
+    int8_t min_year_temp, max_year_temp;
     uint8_t entry_add;
     int line_number = 0;
+    unsigned int loaded = 0, rejected = 0;
+    unsigned int month_errors[12] = {0};
+    unsigned int unknown_errors = 0;
+    unsigned int report_year = 0;
     int c;
     entry_t *p = NULL;
 
@@ -85,6 +83,13 @@ int main(int argc, char *argv[])
             while((c = fgetc(in)) != '\n' && c != EOF)
             {
             }
+            rejected++;
+            int error_year, error_month;
+            if (sscanf(str, "%4d;%2d", &error_year, &error_month) == 2 &&
+                error_month >= 1 && error_month <= 12)
+                month_errors[error_month - 1]++;
+            else
+                unknown_errors++;
             printf("%d - line with error: %s\n", line_number, str);
             continue;
         }
@@ -100,32 +105,7 @@ int main(int argc, char *argv[])
         
         result = sscanf(str, "%4d;%2d;%2d;%2d;%2d;%3d%n", &year, &month, &day, &hour, &minutes, &temp, &n);
         
-        int format_error = 0;
-
-        for (int i = 0; i < 17 && i < strlen(str); i++)
-        {
-            if (str[i] == ';')
-            {
-                continue;
-            }
-        
-            if (str[i] < '0' || str[i] > '9')
-            {
-                format_error = 1;
-                break;
-            }
-        }
-        
-        if (strlen(str) < 18 ||
-            format_error ||
-            str[4] != ';' ||
-            str[7] != ';' ||
-            str[10] != ';' ||
-            str[13] != ';' ||
-            str[16] != ';' ||
-            (str[17] != '-' && str[17] != '+' &&
-            (str[17] < '0' || str[17] > '9')) ||
-            result != 6 ||
+        if (result != 6 ||
             n != (int)strlen(str) ||
             year < 1000 || year > 9999 ||
             month < 1 || month > 12 ||
@@ -134,6 +114,13 @@ int main(int argc, char *argv[])
             minutes < 0 || minutes > 59 ||
             temp < -99 || temp > 99)
         {
+            rejected++;
+            int error_year, error_month;
+            if (sscanf(str, "%4d;%2d", &error_year, &error_month) == 2 &&
+                error_month >= 1 && error_month <= 12)
+                month_errors[error_month - 1]++;
+            else
+                unknown_errors++;
             printf("%d - line with error: %s\n", line_number, str);
             continue;
         }
@@ -143,6 +130,13 @@ int main(int argc, char *argv[])
         }
         if (day > day_in_month[month - 1])
         {
+            rejected++;
+            int error_year, error_month;
+            if (sscanf(str, "%4d;%2d", &error_year, &error_month) == 2 &&
+                error_month >= 1 && error_month <= 12)
+                month_errors[error_month - 1]++;
+            else
+                unknown_errors++;
             printf("%d - line with error: %s\n", line_number, str);
             continue;
         }
@@ -165,52 +159,39 @@ int main(int argc, char *argv[])
             return 1;
         }
 
+        loaded++;
+        report_year = year;
     }
-    printf("All entries upload\n");
-    printf("\n");
-    entryPrint(p);
     fclose(in);
+    printf("All entries processed\n");
+    printf("Loaded: %u\nRejected: %u\n", loaded, rejected);
+    if (unknown_errors)
+        printf("Errors with unknown month: %u\n", unknown_errors);
+    printf("\n");
 
+    printf("%6s %5s %9s %9s %9s %9s %9s\n",
+           "Year", "Month", "NuValue", "ErValue", "MonthAvg", "MonthMax", "MonthMin");
     if (select_month)
     {
-        monthStatistics(p, select_month);
+        monthStatistics(p, select_month, report_year, month_errors[select_month - 1]);
     }
     else
     {
         for (uint8_t i = 1; i <= 12; i++)
         {
-            monthStatistics(p, i);
+            monthStatistics(p, i, report_year, month_errors[i - 1]);
         }
-        year_exist = yearAverageTemp(p, &avg_year_temp);
-        if (year_exist == 1)
+        if (yearAverageTemp(p, &avg_year_temp) == 0 &&
+            yearMinTemp(p, &min_year_temp) == 0 &&
+            yearMaxTemp(p, &max_year_temp) == 0)
         {
-            printf("no entry (year average temp)\n");
+            printf("\nYear statistic: average is %.2f, max is %d, min is %d\n",
+                   avg_year_temp, max_year_temp, min_year_temp);
         }
         else
         {
-            printf("%.2f˚ year average temp\n", avg_year_temp);
+            printf("\nYear statistic: no entry\n");
         }
-
-        year_exist = yearMinTemp(p, &min_year_temp);
-        if (year_exist == 1)
-        {
-            printf("no entry (min year temp)\n");
-        }
-        else
-        {
-            printf("%d˚ min year temp\n", min_year_temp);
-        }
-
-        year_exist = yearMaxTemp(p, &max_year_temp);
-        if (year_exist == 1)
-        {
-            printf("no entry (max year temp)\n");
-        }
-        else
-        {
-            printf("%d˚ max year temp\n", max_year_temp);
-        }
-        
     }
     memoryFree(&p);
     return 0;

@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
     {
         switch (rez)
         {
-            case 'h': printf("-f файл для обработки\n-m статистика за выбраный месяц\n"); return 0;
+            case 'h': printf("Программа для расчёта статистики температуры\n-h помощь\n-f файл для обработки\n-m статистика за выбраный месяц\n"); return 0;
             case 'f': file_name = optarg; break;
             case 'm':
             select_month = 0;
